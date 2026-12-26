@@ -1,4 +1,4 @@
-# Hunter: The Reckoning – Redeemer on macOS
+# Hunter: The Reckoning – Redeemer on macOS (BETA - still testing)
 
 This fork takes the original Xbox version of *Redeemer* and builds a native arm64 app for Apple Silicon. You’ll need your own disc image and a Mac with a bit of time to spare for the first build.
 
@@ -55,8 +55,7 @@ Launch the app at the path the script prints. Rebuilding in the same output fold
 Still seeing black? Open `logs/hunter_redeemer.log` beside the app. Look for `Game:` to see which disc loaded, then check the `vulkan:` lines for the GPU name and any errors. If you report a bug, include those lines, your Mac model, macOS version, disc edition and whether you hear sound. Strip personal paths from the log first.
 
 ## What’s still untested
-
-We haven’t played through the whole campaign or checked online play, physical controllers or saves across editions. Some aim and DLC settings rely on US-specific hooks and won’t do anything on PAL. If you change a texture pack, restart the app to pick up the edits.
+I didnt played through the whole campaign or checked online play, physical controllers or saves across editions. Some aim and DLC settings rely on US-specific hooks and won’t do anything on PAL. If you change a texture pack, restart the app to pick up the edits.
 
 ## Credits
 
