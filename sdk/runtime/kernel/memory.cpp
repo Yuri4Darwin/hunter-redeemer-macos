@@ -12,6 +12,10 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
+#endif
 #include <sys/mman.h>
 #include <unistd.h>
 #endif
@@ -58,11 +62,27 @@ bool Init() {
 #else
     void* p = mmap(reinterpret_cast<void*>(0x100000000ull), size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     g_base = p == MAP_FAILED ? nullptr : static_cast<uint8_t*>(p);
+#ifdef __APPLE__
+    // Both Xbox physical address ranges must see the same writes.
+    if (g_base) {
+        auto src = reinterpret_cast<mach_vm_address_t>(g_base + kContiguousBase);
+        auto dst = reinterpret_cast<mach_vm_address_t>(g_base + kWriteCombineBase);
+        vm_prot_t current, maximum;
+        auto task = mach_task_self();
+        if (mprotect(g_base + kContiguousBase, kPhysicalSize, PROT_READ | PROT_WRITE) ||
+            mach_vm_remap(task, &dst, kPhysicalSize, 0, VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE,
+                          task, src, FALSE, &current, &maximum, VM_INHERIT_NONE) != KERN_SUCCESS) {
+            munmap(p, size);
+            g_base = nullptr;
+        }
+    }
+#else
     int fd = g_base ? memfd_create("ram", 0) : -1;
     if (fd < 0 || ftruncate(fd, kPhysicalSize) ||
         mmap(g_base + kContiguousBase, kPhysicalSize, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED ||
         mmap(g_base + kWriteCombineBase, kPhysicalSize, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED)
         g_base = nullptr;
+#endif
 #endif
     if (!g_base) {
         LOGE("memory: could not reserve the 4 GB guest space");

@@ -14,7 +14,9 @@
 #include <imgui.h>
 #include <backends/imgui_impl_win32.h>
 #include <signal.h>
+#ifndef __APPLE__
 #include <sys/sysinfo.h>
+#endif
 #include <sys/utsname.h>
 #include <unistd.h>
 
@@ -362,10 +364,15 @@ std::filesystem::path ExeDir() {
         const char* files = SDL_GetAndroidExternalStoragePath();
         return std::filesystem::path(files ? files : SDL_GetAndroidInternalStoragePath());
 #endif
+#ifdef __APPLE__
+        if (const char* path = SDL_GetBasePath()) return std::filesystem::path(path);
+        return std::filesystem::current_path();
+#else
         // an AppImage's own files are read only: the game and its saves are beside the image
         if (const char* image = std::getenv("APPIMAGE"); image && *image) return std::filesystem::path(image).parent_path();
         std::error_code ec;
         return std::filesystem::read_symlink("/proc/self/exe", ec).parent_path();
+#endif
     }();
     return dir;
 }
@@ -562,13 +569,18 @@ void LogSystem() {
          prop("ro.product.model").c_str(), u.release);
     LOGR("CPU: %s %s (%u threads)", prop("ro.soc.manufacturer").c_str(), prop("ro.soc.model").c_str(),
          std::thread::hardware_concurrency());
+#elif defined(__APPLE__)
+    LOGR("OS: Darwin %s, %s, %s", u.release, u.machine, SDL_GetCurrentVideoDriver());
+    LOGR("RAM: %.1f GB", SDL_GetSystemRAM() / 1024.0);
 #else
     LOGR("OS: %s, Linux %s, %s", FileValue("/etc/os-release", "PRETTY_NAME").c_str(), u.release, SDL_GetCurrentVideoDriver());
     LOGR("CPU: %s (%u threads)", FileValue("/proc/cpuinfo", "model name").c_str(), std::thread::hardware_concurrency());
 #endif
+#ifndef __APPLE__
     struct sysinfo si{};
     sysinfo(&si);
     LOGR("RAM: %.1f GB", double(si.totalram) * si.mem_unit / 1073741824.0);
+#endif
     Mode desk = Desktop();
     LOGR("Desktop: %ux%u", desk.width, desk.height);
     LogSettings();
@@ -599,6 +611,11 @@ int Run() {
     std::string log = kGame.log;
     if (Instance() > 1) log += "-" + std::to_string(Instance());
     logx::Init((ExeDir() / "logs").string(), log, relaunched);
+#ifdef __APPLE__
+    // SDL can load MoltenVK directly without a separate Vulkan loader or ICD file.
+    constexpr auto molten = "/opt/homebrew/opt/molten-vk/lib/libMoltenVK.dylib";
+    if (!access(molten, R_OK)) SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, molten);
+#endif
     SDL_SetHint(SDL_HINT_APP_NAME, Narrow(kGame.title).c_str());
     SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");

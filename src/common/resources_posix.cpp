@@ -4,10 +4,17 @@
 
 #include "ui_resources.h"
 
+#ifdef __APPLE__
+#define EMBED(name, file)                                                                  \
+    __asm__(".section __TEXT,__const\n.balign 16\n.globl _" #name "\n_" #name ":\n.incbin \"" \
+            HR_RESOURCES "/" file "\"\n.globl _" #name "_end\n_" #name "_end:\n.byte 0\n.text\n"); \
+    extern "C" const unsigned char name[], name##_end[]
+#else
 #define EMBED(name, file)                                                                  \
     __asm__(".pushsection .rodata\n.balign 16\n.globl " #name "\n" #name ":\n.incbin \"" \
             HR_RESOURCES "/" file "\"\n.globl " #name "_end\n" #name "_end:\n.byte 0\n.popsection\n"); \
     extern "C" const unsigned char name[], name##_end[]
+#endif
 EMBED(hr_ui_strip, "ui_strip.bmp");
 EMBED(hr_ui_glyph, "ui_glyph.bmp");
 EMBED(hr_prompts, "prompts.bin");

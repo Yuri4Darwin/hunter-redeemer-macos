@@ -16,6 +16,11 @@
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
 
+#ifdef HR_PAL
+#define sub_002A8E31 sub_002A94F1
+#define sub_002A8DC4 sub_002A9484
+#endif
+
 namespace {
 
 constexpr uint32_t kDeviceNotConnected = 0xC000009D;

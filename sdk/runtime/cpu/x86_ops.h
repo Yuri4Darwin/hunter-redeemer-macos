@@ -30,6 +30,10 @@ typedef double __attribute__((aligned(1), may_alias)) x86_f64u;
 #define X86_HOST_EXPORT
 #ifdef _WIN32
 #define X86_WEAK_FUNC(name, impl) __pragma(comment(linker, "/alternatename:" #name "=" #impl))
+#elif defined(__APPLE__)
+// Mach-O does not support ELF alias attributes.
+#define X86_WEAK_FUNC(name, impl) \
+    extern "C" __attribute__((weak, noinline)) void name(X86Context& __restrict ctx, uint8_t* base) { impl(ctx, base); }
 #else
 // ELF: a weak alias of the body beside it, which an override in the game's sources replaces at link time
 #define X86_WEAK_FUNC(name, impl) \

@@ -2897,6 +2897,20 @@ bool MakeInstance() {
     app.pApplicationName = app::kGame.log;
     app.apiVersion = VK_API_VERSION_1_1;
     VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+#ifdef __APPLE__
+    // The Vulkan loader hides portability drivers such as MoltenVK by default.
+    uint32_t count = 0;
+    vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+    std::vector<VkExtensionProperties> available(count);
+    vkEnumerateInstanceExtensionProperties(nullptr, &count, available.data());
+    for (const auto& e : available) {
+        const char* name = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+        if (std::strcmp(e.extensionName, name)) continue;
+        if (std::none_of(ext.begin(), ext.end(), [&](auto s) { return !std::strcmp(s, name); }))
+            ext.push_back(name);
+        ci.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+    }
+#endif
     ci.pApplicationInfo = &app;
     ci.enabledExtensionCount = uint32_t(ext.size());
     ci.ppEnabledExtensionNames = ext.data();
@@ -2988,6 +3002,7 @@ bool MakeDevice() {
         return std::any_of(exts.begin(), exts.end(), [&](auto& e) { return !std::strcmp(e.extensionName, name); });
     };
     std::vector<const char*> on = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    if (have("VK_KHR_portability_subset")) on.push_back("VK_KHR_portability_subset");
     VkPhysicalDeviceCustomBorderColorFeaturesEXT border{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_FEATURES_EXT};
     if (have(VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME)) {
         VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &border};

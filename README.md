@@ -1,5 +1,7 @@
 # Hunter: The Reckoning - Redeemer - XBE Recomp
 
+**macOS on Apple Silicon** · [Build and launch the experimental ARM64 port](docs/MACOS.md) with your own PAL or US disc. The installation instructions below cover the upstream Windows release.
+
 [![Join the Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/3PEbG27wYU)
 
 An unofficial native Windows port of the original Xbox game *Hunter: The Reckoning - Redeemer* (Vivendi / High Voltage,

@@ -41,7 +41,7 @@ if(NOT WIN32)
     set(GLSLANG_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(vulkan_headers GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git GIT_TAG v1.4.370 GIT_SHALLOW TRUE)
     FetchContent_Declare(glslang GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git GIT_TAG 16.7.0 GIT_SHALLOW TRUE)
-    FetchContent_Declare(volk GIT_REPOSITORY https://github.com/zeux/volk.git GIT_TAG 1.4.370 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
+    FetchContent_Declare(volk GIT_REPOSITORY https://github.com/zeux/volk.git GIT_TAG vulkan-sdk-1.4.370.0 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
     FetchContent_MakeAvailable(vulkan_headers glslang volk)
 endif()
 
@@ -164,7 +164,7 @@ function(add_xbe_image target xbe config partitions game_dir)
     set(id_dir ${CMAKE_CURRENT_BINARY_DIR}/generated)
     add_custom_target(${target}_build_id BYPRODUCTS ${id_dir}/build_id.h
         COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DSDK=${XBE_SDK_DIR} -DOUT=${id_dir}/build_id.h
-                "-DTESTING=$<BOOL:${HR_TESTING}>" -P ${XBE_SDK_DIR}/cmake/build_id.cmake
+                "-DTESTING=$<BOOL:${HR_TESTING}>$<$<BOOL:${HR_PAL}>:-pal>" -P ${XBE_SDK_DIR}/cmake/build_id.cmake
         VERBATIM)
 
     # Which code runs, recorded on a device, lays the program out by use and optimizes what is hot (docs/LINUX_ANDROID.md):
@@ -215,6 +215,10 @@ function(add_xbe_image target xbe config partitions game_dir)
             target_link_options(${target} PRIVATE -g -Wl,-z,max-page-size=16384 -Wl,-u,JNI_OnLoad
                                 -Wl,-Bsymbolic  # calls between the library's own functions go straight there
                                 -Wl,--wrap=pthread_create)
+            return()
+        endif()
+        if(APPLE)
+            # Darwin has no GNU ld --wrap or Linux CPU affinity.
             return()
         endif()
         target_link_libraries(${target} PRIVATE pthread)

@@ -38,11 +38,20 @@ BOOL QueryPerformanceFrequency(LARGE_INTEGER* v) {
     return TRUE;
 }
 DWORD GetCurrentProcessId() { return DWORD(getpid()); }
+#ifdef __APPLE__
+DWORD GetCurrentThreadId() { return pthread_mach_thread_np(pthread_self()); }
+BOOL SetThreadPriority(HANDLE, int priority) {
+    return SDL_SetCurrentThreadPriority(priority > 0 ? SDL_THREAD_PRIORITY_HIGH :
+                                       priority < 0 ? SDL_THREAD_PRIORITY_LOW : SDL_THREAD_PRIORITY_NORMAL);
+}
+#else
 DWORD GetCurrentThreadId() { return DWORD(syscall(SYS_gettid)); }
 BOOL SetThreadPriority(HANDLE, int priority) {
     int nice = priority >= THREAD_PRIORITY_TIME_CRITICAL ? -15 : priority <= THREAD_PRIORITY_IDLE ? 19 : -5 * priority;
     return setpriority(PRIO_PROCESS, id_t(GetCurrentThreadId()), nice) == 0;
 }
+
+#endif
 
 BOOL SetEnvironmentVariableA(const char* name, const char* value) {
     return (value ? setenv(name, value, 1) : unsetenv(name)) == 0;

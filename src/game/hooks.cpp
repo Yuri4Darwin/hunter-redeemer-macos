@@ -26,6 +26,29 @@
 #define _stricmp strcasecmp
 #endif
 
+// Only install hooks with identified PAL counterparts. The game code is
+// linked by guest address, and the text sections differ by more than one offset.
+#ifdef HR_PAL
+#define sub_001512B0 sub_00151970
+#define __imp__sub_001512B0 __imp__sub_00151970
+#define sub_001512E0 sub_001518F0
+#define sub_00151390 sub_001519A0
+#define sub_000719D0 sub_00071DC0
+#define __imp__sub_000719D0 __imp__sub_00071DC0
+#define sub_001AF6F0 sub_001AFEC0
+#define __imp__sub_001AF6F0 __imp__sub_001AFEC0
+#define sub_001AF7E0 sub_001AFFB0
+#define __imp__sub_001AF7E0 __imp__sub_001AFFB0
+#define sub_002700A9 sub_00270769
+#define sub_000AE7C0 sub_000AECD0
+#define __imp__sub_000AE7C0 __imp__sub_000AECD0
+constexpr uint32_t kProjectionReturn = 0x1519E5u;
+constexpr uint32_t kPlayerTable = 0x2BBA24u;
+#else
+constexpr uint32_t kProjectionReturn = 0x1513D5u;
+constexpr uint32_t kPlayerTable = 0x2BB4ECu;
+#endif
+
 // --- widescreen (settings: widescreen) -------------------------------------------------------------------------------
 //
 // The game's camera (constructor 0x1513E0) keeps a frustum at the near plane: +0x34 vertical field of view, +0x38
@@ -101,7 +124,7 @@ X86_FUNC(sub_00151390) {
     X86_MEM32(cam + 0x64) = 1;
     X86_MEMF32(cam + 0x38) = aspect;
     if (IsFourByThree(aspect)) Widen(base, cam);
-    X86_PUSH32(0x1513D5u);
+    X86_PUSH32(kProjectionReturn);
     sub_001512E0(ctx, base);
     ctx.esp += 16;  // ret 0xC
 }
@@ -190,6 +213,7 @@ X86_FUNC(sub_001AF7E0) {
     __imp__sub_001AF7E0(ctx, base);
 }
 
+#ifndef HR_PAL
 // --- downloadable content (the costumes from Xbox Live) ---------------------------------------------------------------
 //
 // A content package (E:\TDATA\5655002d\$c\<offering id>: content.jam, ContentMeta.xbx, contentimage.xbx) is checked
@@ -209,6 +233,8 @@ X86_FUNC(sub_000E3D14) {
     }
     __imp__sub_000E3D14(ctx, base);
 }
+
+#endif
 
 // --- DirectSound timing list (a crash after pausing) ----------------------------------------------------------------
 //
@@ -257,13 +283,14 @@ uint32_t PlayerObject() {
 X86_EXTERN_FUNC(__imp__sub_000AE7C0);
 X86_FUNC(sub_000AE7C0) {
     uint32_t obj = ctx.ecx;
-    if (obj >= 0x10000 && obj < 0x4000000 && X86_MEM32(obj) == 0x2BB4ECu) {
+    if (obj >= 0x10000 && obj < 0x4000000 && X86_MEM32(obj) == kPlayerTable) {
         g_player = obj;
         g_player_seen = NowMs();
     }
     __imp__sub_000AE7C0(ctx, base);
 }
 
+#ifndef HR_PAL
 // --- round right-stick deadzone -----------------------------------------------------------------------------------
 //
 // The pad device's update (0x219430, reached through the thunk at 0x219620 that adjusts this) hands each raw stick axis (int16 at this-0x94, axes 0..3 = left x/y,
@@ -312,7 +339,7 @@ X86_FUNC(sub_0014E7B0) {
     __imp__sub_0014E7B0(ctx, base);
     if (!stance || v < 0x10000 + 0xF08 || v >= 0x4000000) return;
     uint32_t obj = v - 0xF08;
-    if (X86_MEM32(obj) != 0x2BB4ECu) return;
+    if (X86_MEM32(obj) != kPlayerTable) return;
     float ax, ay, bx, by;
     std::memcpy(&ax, base + obj + 0xB98, 4);
     std::memcpy(&ay, base + obj + 0xB9C, 4);
@@ -401,7 +428,7 @@ X86_EXTERN_FUNC(__imp__sub_00023D10);
 X86_FUNC(sub_00023D10) {
     uint32_t ret = X86_MEM32(ctx.esp), self = ctx.ecx;
     __imp__sub_00023D10(ctx, base);
-    if (ret == 0x88470u && self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == 0x2BB4ECu) {
+    if (ret == 0x88470u && self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == kPlayerTable) {
 #ifdef HR_TESTING
         uint32_t tg = X86_MEM32(self + 0x108C);
         LOGR("hit aim f%u hunter %08X was %u shot dir %.3f %.3f %.3f aim %.3f %.3f %.3f at %.2f %.2f %.2f target %08X%s",
@@ -446,7 +473,7 @@ X86_FUNC(sub_00019B30) {
 X86_EXTERN_FUNC(__imp__sub_000A8D50);
 X86_FUNC(sub_000A8D50) {
     uint32_t self = ctx.ecx;
-    bool hunter = self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == 0x2BB4ECu;
+    bool hunter = self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == kPlayerTable;
     g_aa_cone = hunter && hunter::g_aim_assist < 1;
     __imp__sub_000A8D50(ctx, base);
     g_aa_cone = false;
@@ -461,7 +488,7 @@ X86_EXTERN_FUNC(__imp__sub_000A8F40);
 X86_FUNC(sub_000A8F40) {
     uint32_t self = ctx.ecx;
     float assist = hunter::g_aim_assist;
-    if (assist < 1 && self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == 0x2BB4ECu) {
+    if (assist < 1 && self >= 0x10000 && self < 0x4000000 && X86_MEM32(self) == kPlayerTable) {
         uint32_t target = X86_MEM32(self + 0x108C);
         if (target >= 0x10000 && target < 0x4000000 && X86_MEM32(self + 0xFF4) && X86_MEM32(target + 0xFF4)) {
             float ax = -X86_MEMF32(self + 0xB98), ay = -X86_MEMF32(self + 0xB9C);  // +0xBB0 takes it times -1 (0xAF13D)
@@ -671,3 +698,5 @@ X86_FUNC(sub_00017ED0) {
         }
 }
 #endif  // HR_TESTING
+
+#endif  // !HR_PAL

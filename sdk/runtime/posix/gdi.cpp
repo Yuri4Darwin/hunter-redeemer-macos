@@ -77,7 +77,7 @@ const std::vector<const char*> kFiles[kStyles] = {
     {"OpenSans-Bold.ttf", "segoeuib.ttf", "NotoSans-Bold.ttf", "Roboto-Bold.ttf", "DejaVuSans-Bold.ttf",
      "LiberationSans-Bold.ttf"},
 };
-const char* const kAny[] = {"NotoSans-Regular.ttf", "Roboto-Regular.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"};
+const char* const kAny[] = {"NotoSans-Regular.ttf", "Roboto-Regular.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Arial.ttf"};
 
 Face* LoadFace(Style style) {
     static Face* faces[kStyles] = {};
@@ -88,6 +88,9 @@ Face* LoadFace(Style style) {
         const char* home = std::getenv("HOME");
         std::string h = home ? home : "";
         for (const fs::path& dir : {app::ExeDir() / "fonts", fs::path(h + "/.local/share/fonts"), fs::path(h + "/.fonts"),
+#ifdef __APPLE__
+                                    fs::path("/System/Library/Fonts/Supplemental"),
+#endif
                                     fs::path("/usr/local/share/fonts"), fs::path("/usr/share/fonts"),
                                     fs::path("/system/fonts"), fs::path("/run/host/fonts")}) {
             std::error_code ec;

@@ -11,7 +11,9 @@
 #include <wincodec.h>
 #else
 #include <SDL3/SDL.h>
+#ifndef __APPLE__
 #include <sys/inotify.h>
+#endif
 #include <unistd.h>
 
 #endif
@@ -634,6 +636,15 @@ void NoteFolderChange(Clock::time_point now) {
     FindCloseChangeNotification(g.watch);  // the folder went away
     g.watch = INVALID_HANDLE_VALUE;
 }
+#elif defined(__APPLE__)
+// Load the optional texture pack on startup. Restart to pick up edits.
+void EnsureWatch() {
+    if (!g.watch_tries) {
+        g.watch_tries = 1;
+        g.changed = Clock::time_point{};
+    }
+}
+void NoteFolderChange(Clock::time_point) {}
 #else
 // the pack's folders watched through inotify, tried again now and then while the pack is missing
 void EnsureWatch() {

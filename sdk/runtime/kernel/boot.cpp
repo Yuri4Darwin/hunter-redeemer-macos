@@ -15,6 +15,10 @@
 #endif
 #include <windows.h>
 #else
+#ifdef __APPLE__
+#include <crt_externs.h>
+#include <mach-o/dyld.h>
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -208,6 +212,20 @@ void Relaunch(const char* exe) {
     }
     std::_Exit(0);
 #else
+#ifdef __APPLE__
+    uint32_t length = 0;
+    _NSGetExecutablePath(nullptr, &length);
+    std::vector<char> self(length);
+    if (_NSGetExecutablePath(self.data(), &length)) {
+        LOGE("relaunch: cannot determine executable path");
+        std::_Exit(1);
+    }
+    std::string path(self.data());
+    path = path.substr(0, path.find_last_of('/') + 1) + exe;
+    std::vector<std::string> args{path};
+    for (char** a = *_NSGetArgv() + 1; *a; ++a)
+        if (std::strcmp(*a, "--relaunched")) args.emplace_back(*a);
+#else
     char self[4096] = {};
     ssize_t n = readlink("/proc/self/exe", self, sizeof(self) - 1);
     std::string path = std::string(self, n > 0 ? size_t(n) : 0);
@@ -219,6 +237,7 @@ void Relaunch(const char* exe) {
         for (bool first = true; std::getline(f, a, '\0'); first = false)
             if (!first && a != "--relaunched") args.push_back(a);
     }
+#endif
     args.push_back("--relaunched");  // no boot splash again, the same log
 #ifdef __ANDROID__
     // an app's process is Android's to start

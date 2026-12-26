@@ -142,6 +142,9 @@ BOOL IsIconic(HWND);
 inline HANDLE GetCurrentProcess() { return nullptr; }
 inline BOOL TerminateProcess(HANDLE, UINT code) { _exit(int(code)); }
 
+#ifdef __APPLE__
+#include <sys/random.h>
+#endif
 inline int rand_s(unsigned* v) { return getentropy(v, sizeof(*v)); }
 enum { MOVEFILE_REPLACE_EXISTING = 1 };
 inline BOOL MoveFileExW(const char* from, const char* to, DWORD) { return std::rename(from, to) == 0; }

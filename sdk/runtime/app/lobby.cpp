@@ -672,6 +672,8 @@ void SetEnv(const char* name, const std::string& v) {
     wchar_t self[MAX_PATH];
     GetModuleFileNameW(nullptr, self, MAX_PATH);
     std::string exe = std::filesystem::path(self).stem().string();
+#elif defined(__APPLE__)
+    std::string exe = "HunterRedeemer";
 #else
     std::error_code ec;
     std::string exe = std::filesystem::read_symlink("/proc/self/exe", ec).filename().string();

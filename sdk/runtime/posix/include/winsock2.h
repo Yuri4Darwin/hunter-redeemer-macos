@@ -49,7 +49,20 @@ inline int ioctlsocket(SOCKET s, long cmd, u_long* v) {
 }
 
 // sockets do not outlive a relaunch (exec)
+#ifdef __APPLE__
+inline SOCKET CloseOnExec(SOCKET s) {
+    if (s >= 0 && fcntl(s, F_SETFD, FD_CLOEXEC) < 0) {
+        int error = errno;
+        close(s);
+        errno = error;
+        return -1;
+    }
+    return s;
+}
+inline SOCKET WinSocket(int af, int type, int proto) { return CloseOnExec(::socket(af, type, proto)); }
+#else
 inline SOCKET WinSocket(int af, int type, int proto) { return ::socket(af, type | SOCK_CLOEXEC, proto); }
+#endif
 #define socket WinSocket
 // Winsock ignores the first argument
 inline int WinSelect(int, fd_set* r, fd_set* w, fd_set* e, timeval* t) { return ::select(FD_SETSIZE, r, w, e, t); }
@@ -64,7 +77,11 @@ inline int recvfrom(SOCKET s, char* b, int n, int flags, sockaddr* from, int* le
 }
 inline SOCKET accept(SOCKET s, sockaddr* from, int* len) {
     socklen_t l = len ? socklen_t(*len) : 0;
+#ifdef __APPLE__
+    int r = CloseOnExec(::accept(s, from, len ? &l : nullptr));
+#else
     int r = ::accept4(s, from, len ? &l : nullptr, SOCK_CLOEXEC);
+#endif
     if (len) *len = int(l);
     return r;
 }
