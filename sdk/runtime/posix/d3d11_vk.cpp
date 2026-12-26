@@ -2604,6 +2604,21 @@ struct Swap final : Com<IDXGISwapChain1> {
         chain = VK_NULL_HANDLE;
     }
     bool MakeSurface() {
+#ifdef __APPLE__
+        // SDL attaches a Metal view to the Cocoa window. AppKit owns that
+        // hierarchy on the main thread, even when the guest creates the device.
+        if (!SDL_IsMainThread()) {
+            struct Request { Swap* swap; bool ok; } request{this, false};
+            if (!SDL_RunOnMainThread([](void* data) {
+                    auto& r = *static_cast<Request*>(data);
+                    r.ok = r.swap->MakeSurface();
+                }, &request, true)) {
+                LOGE("vulkan: cannot dispatch surface creation: %s", SDL_GetError());
+                return false;
+            }
+            return request.ok;
+        }
+#endif
         if (SDL_Vulkan_CreateSurface(window, g.instance, nullptr, &surface)) return true;
         LOGE("vulkan: no surface for the window: %s", SDL_GetError());
         surface = VK_NULL_HANDLE;
